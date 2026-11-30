@@ -96,3 +96,17 @@ sesuaikan `src/lib/biller/payterra.ts` dengan kontrak final, lalu Sync Produk di
 ## Lisensi
 
 [MIT](./LICENSE)
+
+## Toko online Payterra Partner (`/mitra/<slug>`)
+
+Halaman toko publik per agen Payterra Partner. Data dan pembayaran dari mobile-partner-service (`/store/*`), bukan
+dari katalog / order / gateway Topupin: harga = harga jual agen, bayar QRIS (top-up ke saldo Payterra agen), lalu
+produk dibeli sebagai agen.
+
+| Env | Isi |
+|---|---|
+| `PARTNER_STORE_API_URL` | Base URL mobile-partner-service yang bisa dijangkau server ini (mis. `https://partner-api.payterra.id`). Kosong = toko online mati. |
+| `PARTNER_STORE_HOST` | Host khusus toko (mis. `mitra.payterra.id`): `/<slug>` di host itu di-rewrite ke `/mitra/<slug>`, path lain 404. |
+
+Browser memanggil `/api/mitra/<slug>/orders` (dibatasi 10/menit per IP) dan `/api/mitra/<slug>/orders/<no>` (polling);
+route itu meneruskan ke mobile-partner-service. QRIS dirender sebagai SVG di server.
