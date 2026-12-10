@@ -80,6 +80,7 @@ export async function settingsAction(fd: FormData) {
   const markups = {
     defaultMarginBps: Math.max(0, int(fd, "defaultMarginBps") ?? 0),
     defaultMemberMarginBps: Math.max(0, int(fd, "defaultMemberMarginBps") ?? 0),
+    priceRounding: Math.max(1, int(fd, "priceRounding") ?? 100),
   };
   await saveSettings({
     logoUrl: logoUrl ?? "",
@@ -94,7 +95,11 @@ export async function settingsAction(fd: FormData) {
     autoSyncMinutes: Math.max(0, int(fd, "autoSyncMinutes") ?? 0),
   });
   let msg = "Pengaturan disimpan";
-  if (markups.defaultMarginBps !== before.defaultMarginBps || markups.defaultMemberMarginBps !== before.defaultMemberMarginBps)
+  if (
+    markups.defaultMarginBps !== before.defaultMarginBps ||
+    markups.defaultMemberMarginBps !== before.defaultMemberMarginBps ||
+    markups.priceRounding !== before.priceRounding
+  )
     msg += `. Harga ${await repriceFromBase(db, markups)} produk dihitung ulang`;
   revalidatePath("/", "layout");
   back("/admin/settings", msg);

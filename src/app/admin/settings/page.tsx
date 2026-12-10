@@ -44,7 +44,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Fl
         <h2 className="font-bold">Markup per kategori</h2>
         <p className="mt-1 text-sm text-muted">
           Harga jual = modal + markup % + markup tetap (Rp); harga member = modal + markup member % + markup member tetap. Dibulatkan ke
-          atas ke kelipatan 100. Kolom % kosong = pakai default toko (biasa {s.defaultMarginBps / 100}%, member{" "}
+          atas ke kelipatan Rp{s.priceRounding.toLocaleString("id-ID")}. Kolom % kosong = pakai default toko (biasa {s.defaultMarginBps / 100}%, member{" "}
           {s.defaultMemberMarginBps / 100}%). Harga member hanya berlaku bila lebih murah dari harga biasa. Saat disimpan, harga semua
           produk langsung dihitung ulang.
         </p>
@@ -112,6 +112,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: Fl
           <label className="label">Markup member default (bps)</label>
           <input name="defaultMemberMarginBps" type="number" min={0} defaultValue={s.defaultMemberMarginBps} className="input" />
           <p className="mt-1 text-xs text-muted">400 = 4% di atas modal. Sama/lebih besar dari markup biasa = tanpa harga member</p>
+        </div>
+        <div>
+          <label className="label">Pembulatan harga (Rp)</label>
+          <input name="priceRounding" type="number" min={1} defaultValue={s.priceRounding} className="input" />
+          <p className="mt-1 text-xs text-muted">Harga dibulatkan ke atas ke kelipatan ini. 100 = Rp19.520 → Rp19.600; 1 = tanpa pembulatan</p>
         </div>
         <div>
           <label className="label">Sync produk otomatis (menit)</label>

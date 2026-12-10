@@ -10,7 +10,7 @@ export type SyncReport = {
   unknownBrands: string[];
 };
 
-export type MarkupDefaults = Pick<StoreSettings, "defaultMarginBps" | "defaultMemberMarginBps">;
+export type MarkupDefaults = Pick<StoreSettings, "defaultMarginBps" | "defaultMemberMarginBps"> & { priceRounding?: number };
 
 /**
  * Tarik produk dari biller dan cocokkan ke Game lewat billerBrandCode.
