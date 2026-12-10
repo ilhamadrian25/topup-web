@@ -11,9 +11,17 @@ export async function clientIp(): Promise<string> {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
 }
 
-/** true jika masih diizinkan. */
+/** true jika masih diizinkan (per IP klien). */
 export async function rateLimit(name: string, limit: number, windowMs: number): Promise<boolean> {
-  const key = `${name}:${await clientIp()}`;
+  return hit(`${name}:${await clientIp()}`, limit, windowMs);
+}
+
+/**
+ * Limiter dengan kunci bebas, mis. kuota global satu endpoint untuk semua IP.
+ * Dipakai melawan bot yang memutar ratusan IP proxy (tiap IP hanya 1–2 request,
+ * jadi limit per IP tidak pernah tersentuh).
+ */
+export function hit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || b.reset < now) {

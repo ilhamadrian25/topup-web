@@ -9,6 +9,8 @@ export type StoreSettings = {
   defaultMarginBps: number;
   /** Markup member default (basis poin) di atas modal untuk harga member login. */
   defaultMemberMarginBps: number;
+  /** Harga jual dibulatkan ke atas ke kelipatan ini (Rp). 1 = tanpa pembulatan. */
+  priceRounding: number;
   /** Interval sync produk otomatis dari biller (menit). 0 = mati. */
   autoSyncMinutes: number;
   whatsappCs: string;
@@ -26,6 +28,7 @@ const DEFAULTS: StoreSettings = {
   tagline: "Top up game & voucher murah, cepat, otomatis 24 jam",
   defaultMarginBps: 500,
   defaultMemberMarginBps: 400,
+  priceRounding: 100,
   autoSyncMinutes: 15,
   whatsappCs: "",
   contactEmail: "",
@@ -55,18 +58,20 @@ export async function saveSettings(patch: Partial<StoreSettings>) {
 
 export type Margin = { bps: number; flat: number };
 /** Markup efektif: harga jual biasa + harga member. */
-export type Markups = { normal: Margin; member: Margin };
+export type Markups = { normal: Margin; member: Margin; round: number };
 
 export type CategoryMarkupFields = { marginBps: number | null; marginFlat: number; memberMarginBps: number | null; memberMarginFlat: number };
 
-/** Harga = modal + markup persen + markup tetap, dibulatkan ke atas ke kelipatan 100. */
-export function applyMargin(basePrice: number, marginBps: number, marginFlat = 0): number {
-  return Math.ceil(((basePrice * (10000 + marginBps)) / 10000 + marginFlat) / 100) * 100;
+/** Harga = modal + markup persen + markup tetap, dibulatkan ke atas ke kelipatan `round` (default 100). */
+export function applyMargin(basePrice: number, marginBps: number, marginFlat = 0, round = 100): number {
+  const r = Math.max(1, Math.floor(round) || 1);
+  return Math.ceil(Math.round(((basePrice * (10000 + marginBps)) / 10000 + marginFlat) * 100) / 100 / r) * r;
 }
 
 /** Markup efektif kategori: nilai persen kategori (null = default toko) + nilai tetap kategori. */
-export function categoryMarkups(cat: CategoryMarkupFields, s: Pick<StoreSettings, "defaultMarginBps" | "defaultMemberMarginBps">): Markups {
+export function categoryMarkups(cat: CategoryMarkupFields, s: Pick<StoreSettings, "defaultMarginBps" | "defaultMemberMarginBps"> & { priceRounding?: number }): Markups {
   return {
+    round: s.priceRounding ?? 100,
     normal: { bps: cat.marginBps ?? s.defaultMarginBps, flat: cat.marginFlat },
     member: { bps: cat.memberMarginBps ?? s.defaultMemberMarginBps, flat: cat.memberMarginFlat },
   };
@@ -77,7 +82,7 @@ export function categoryMarkups(cat: CategoryMarkupFields, s: Pick<StoreSettings
  * bila hasil markup member tidak lebih murah dari harga biasa.
  */
 export function pricesFor(basePrice: number, m: Markups): { price: number; memberPrice: number | null } {
-  const price = applyMargin(basePrice, m.normal.bps, m.normal.flat);
-  const mp = applyMargin(basePrice, m.member.bps, m.member.flat);
+  const price = applyMargin(basePrice, m.normal.bps, m.normal.flat, m.round);
+  const mp = applyMargin(basePrice, m.member.bps, m.member.flat, m.round);
   return { price, memberPrice: mp < price ? mp : null };
 }
