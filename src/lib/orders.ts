@@ -71,7 +71,10 @@ export async function createOrder(input: {
 
   const phone = normalizePhone(input.phone);
   if (!phone) throw new OrderError("Nomor WhatsApp tidak valid");
-  const email = input.email?.trim() || null;
+  let email = input.email?.trim() || null;
+  // Member yang tidak mengisi email: pakai email akunnya, bukan email default gateway.
+  if (!email && input.userId)
+    email = (await db.user.findUnique({ where: { id: input.userId }, select: { email: true } }))?.email ?? null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OrderError("Email tidak valid");
 
   const account = parseAccount(game.inputFields as InputField[], input.account);
