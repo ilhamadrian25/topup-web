@@ -79,10 +79,19 @@ export async function createOrder(input: {
 
   const account = parseAccount(game.inputFields as InputField[], input.account);
 
+  // Deposit biller kurang = pesanan pasti gagal setelah dibayar, jadi tolak sebelum pembeli membayar.
+  // Saldo gagal dibaca bukan alasan menolak.
+  const { adapter } = await activeBiller();
+  const balance = await adapter.getBalance().catch(() => null);
+  if (balance !== null && balance < product.basePrice) {
+    console.error(`[order] deposit biller kurang: saldo ${balance}, butuh ${product.basePrice} (${product.billerProductCode})`);
+    throw new OrderError("Nominal ini sedang habis. Pilih nominal yang lebih kecil atau coba lagi nanti.");
+  }
+
   // Nickname selalu dicek ulang di server; jangan percaya nilai dari client.
   let nickname: string | null = null;
   if (game.nicknameCheck) {
-    const r = await (await activeBiller()).adapter.checkAccount({
+    const r = await adapter.checkAccount({
       brandCode: game.billerBrandCode,
       productCode: product.billerProductCode,
       account,
