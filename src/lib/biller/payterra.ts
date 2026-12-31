@@ -92,6 +92,9 @@ function freeDenoms(f: NonNullable<OaProduct["free"]>): number[] {
   return FREE_DENOMS.filter((d) => d >= f.min_amount && (f.max_amount <= 0 || d <= f.max_amount));
 }
 
+/** Pulsa & e-wallet di Payterra sering bernama angka saja ("10.000"); tambahkan brand supaya jelas di invoice. */
+const productName = (p: OaProduct) => (/^[\d.,]+$/.test(p.name.trim()) ? `${p.brand.name} ${p.name.trim()}` : p.name);
+
 const idr = (n: number) => n.toLocaleString("id-ID");
 
 export const PAYTERRA_DEFAULT_BASE_URL = "https://openapi.payterra.id";
@@ -164,7 +167,7 @@ export class PayterraBiller implements BillerAdapter {
     const out: BillerProduct[] = [];
     for (const p of items) {
       if (p.type === "prepaid" && p.prepaid) {
-        out.push({ code: p.code, brandCode: p.brand.code, brandName: p.brand.name, name: p.name, price: p.prepaid.price, available: p.available });
+        out.push({ code: p.code, brandCode: p.brand.code, brandName: p.brand.name, name: productName(p), price: p.prepaid.price, available: p.available });
       } else if (p.type === "free" && p.free) {
         for (const d of freeDenoms(p.free)) {
           out.push({
