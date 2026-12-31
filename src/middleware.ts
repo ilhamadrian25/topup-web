@@ -35,4 +35,4 @@ export async function middleware(req: NextRequest) {
 }
 
 // Store-host pages need the middleware on any path; static assets are skipped.
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|uploads).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|logo.png|email-logo.png|uploads).*)"] };

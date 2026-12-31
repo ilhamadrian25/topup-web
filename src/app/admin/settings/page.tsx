@@ -4,7 +4,8 @@ import { activeBiller, billerLabel } from "@/lib/biller";
 import { db } from "@/lib/db";
 import { categoryMarkups, pricesFor } from "@/lib/settings";
 import { getLastSync } from "@/lib/product-sync";
-import { saveCategoryMarginsAction, settingsAction, syncAction } from "../actions";
+import { SOCIALS } from "@/lib/socials";
+import { saveCategoryMarginsAction, saveSocialsAction, settingsAction, syncAction } from "../actions";
 import { Flash, type FlashSP } from "../Flash";
 import { ImageField } from "../ImageField";
 
@@ -88,6 +89,20 @@ export default async function AdminSettings({ searchParams }: { searchParams: Fl
         </div>
         <button form="category-margins" className="btn-primary mt-3">Simpan markup &amp; terapkan ke harga</button>
       </section>
+
+      <form action={saveSocialsAction} className="card grid gap-3 p-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <h2 className="font-bold">Media sosial</h2>
+          <p className="mt-1 text-sm text-muted">Isi username atau tautan. Tampil sebagai ikon di footer dan halaman Kontak; yang kosong tidak ditampilkan.</p>
+        </div>
+        {SOCIALS.map((x) => (
+          <div key={x.key}>
+            <label className="label" htmlFor={`social-${x.key}`}>{x.label}</label>
+            <input id={`social-${x.key}`} name={x.key} defaultValue={s.socials[x.key] ?? ""} placeholder={x.placeholder} className="input" />
+          </div>
+        ))}
+        <div className="sm:col-span-2"><button className="btn-primary">Simpan media sosial</button></div>
+      </form>
 
       <form action={settingsAction} className="card grid gap-3 p-4 sm:grid-cols-2">
         <h2 className="font-bold sm:col-span-2">Toko</h2>

@@ -9,7 +9,7 @@ import { PayLogo } from "@/components/PayLogo";
 import type { InputField } from "@/lib/types";
 import { saveRecentOrder } from "@/lib/recent-orders";
 
-type Product = { id: string; name: string; price: number; normalPrice: number; memberPrice: number | null; available: boolean };
+type Product = { id: string; name: string; group: string; featured: boolean; price: number; normalPrice: number; memberPrice: number | null };
 type Method = {
   code: string;
   name: string;
@@ -27,6 +27,9 @@ const GROUP_LABEL: Record<Method["group"], string> = {
   VIRTUAL_ACCOUNT: "Virtual Account",
   RETAIL: "Gerai Retail",
 };
+
+/** Nominal per kelompok yang langsung terlihat; sisanya dibuka lewat tombol. */
+const VISIBLE = 12;
 
 const fee = (price: number, m: Method) => m.feeFlat + Math.ceil((price * m.feeBps) / 10000);
 
@@ -57,6 +60,55 @@ function Gem({ className = "" }: { className?: string }) {
   );
 }
 
+function ProductCard({ p, selected, isMember, onSelect }: { p: Product; selected: boolean; isMember: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`relative flex min-h-[76px] flex-col justify-between gap-2 rounded-xl border p-3 text-left transition ${
+        selected ? "border-accent bg-orange-50 ring-1 ring-accent" : "border-line bg-surface hover:border-accent/60"
+      }`}
+    >
+      {selected && (
+        <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>
+      )}
+      <span className="flex items-start gap-1.5 text-[13px] leading-snug font-semibold">
+        {/diamond/i.test(p.name) && <Gem className="mt-px h-4 w-4 shrink-0" />}
+        {p.name}
+      </span>
+      <span>
+        <span className="block text-sm font-extrabold tabular-nums">{rupiah(p.price)}</span>
+        {isMember && p.normalPrice > p.price && <span className="block text-[11px] text-muted line-through">{rupiah(p.normalPrice)}</span>}
+        {p.memberPrice != null && <span className="block text-[11px] text-muted">Member {rupiah(p.memberPrice)}</span>}
+      </span>
+    </button>
+  );
+}
+
+function ProductGroup({ title, products, selectedId, isMember, onSelect }: { title: string | null; products: Product[]; selectedId: string | null; isMember: boolean; onSelect: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  // Pilihan yang ada di bagian tersembunyi tetap ditampilkan.
+  const list = open ? products : products.filter((p, i) => i < VISIBLE || p.id === selectedId);
+  const hidden = products.length - list.length;
+  return (
+    <div>
+      {title && <h3 className="mb-2.5 text-sm font-bold">{title}</h3>}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {list.map((p) => <ProductCard key={p.id} p={p} selected={p.id === selectedId} isMember={isMember} onSelect={() => onSelect(p.id)} />)}
+      </div>
+      {(hidden > 0 || open) && products.length > VISIBLE && (
+        <button type="button" onClick={() => setOpen(!open)} className="btn-ghost mt-3 w-full">
+          {open ? "Tampilkan lebih sedikit" : `Tampilkan ${hidden} nominal lain`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Jumlah transaksi asli baru ditampilkan setelah cukup banyak. */
+const MIN_SOLD_SHOWN = 100;
+
 export function OrderForm(props: {
   gameSlug: string;
   fields: InputField[];
@@ -76,6 +128,7 @@ export function OrderForm(props: {
   const [methodCode, setMethodCode] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [group, setGroup] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +137,14 @@ export function OrderForm(props: {
   const method = props.methods.find((m) => m.code === methodCode) ?? null;
   const accountFilled = props.fields.every((f) => account[f.key]?.trim());
   const nickValid = !props.nicknameCheck || (nick.state === "ok" && nick.for === accountKey);
+
+  const productGroups = useMemo(() => {
+    const out = new Map<string, Product[]>();
+    for (const p of props.products) out.set(p.group, [...(out.get(p.group) ?? []), p]);
+    return [...out.entries()];
+  }, [props.products]);
+  const featured = props.products.filter((p) => p.featured);
+  const activeGroup = productGroups.find(([g]) => g === group) ?? productGroups[0];
 
   const groups = useMemo(() => {
     const out = new Map<Method["group"], Method[]>();
@@ -156,12 +217,12 @@ export function OrderForm(props: {
             <div className={`grid gap-3 ${props.fields.length > 1 ? "sm:grid-cols-2" : ""}`}>
               {props.fields.map((f) => (
                 <div key={f.key}>
-                  <label className="label" htmlFor={f.key}>
+                  <label className="label" htmlFor={`acc-${f.key}`}>
                     {f.label}
                   </label>
                   {f.options ? (
                     <select
-                      id={f.key}
+                      id={`acc-${f.key}`}
                       className="input"
                       value={account[f.key] ?? ""}
                       onChange={(e) => setAccount({ ...account, [f.key]: e.target.value })}
@@ -175,7 +236,7 @@ export function OrderForm(props: {
                     </select>
                   ) : (
                     <input
-                      id={f.key}
+                      id={`acc-${f.key}`}
                       className="input"
                       inputMode="numeric"
                       placeholder={f.placeholder}
@@ -213,40 +274,37 @@ export function OrderForm(props: {
 
         <Step n={props.fields.length ? 2 : 1} title="Pilih nominal">
           {props.products.length === 0 ? (
-            <p className="text-sm text-muted">Produk belum tersedia.</p>
+            <p className="text-sm text-muted">Semua nominal sedang tidak tersedia. Coba lagi nanti, ya.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {props.products.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={!p.available}
-                  onClick={() => setProductId(p.id)}
-                  className={`relative flex min-h-[84px] flex-col justify-between rounded-xl border-2 p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
-                    productId === p.id
-                      ? "border-accent bg-orange-50 shadow-md shadow-accent/15"
-                      : "border-line bg-surface hover:border-accent/50"
-                  }`}
-                >
-                  {productId === p.id && (
-                    <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>
-                  )}
-                  <div className="text-[13px] leading-snug font-semibold">{p.name}</div>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <Gem className="h-5 w-5 shrink-0" />
-                    <div>
-                      <div className="text-sm font-extrabold text-accent">{rupiah(p.price)}</div>
-                      {props.isMember && p.normalPrice > p.price && (
-                        <div className="text-[11px] text-muted line-through">{rupiah(p.normalPrice)}</div>
-                      )}
-                    </div>
+            <div className="space-y-6">
+              {featured.length > 0 && (
+                <ProductGroup title="Pilihan" products={featured} selectedId={productId} isMember={props.isMember} onSelect={setProductId} />
+              )}
+              <div>
+                {productGroups.length > 1 && (
+                  <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Jenis produk">
+                    {productGroups.map(([g]) => (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-pressed={g === activeGroup[0]}
+                        onClick={() => setGroup(g)}
+                        className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold ${g === activeGroup[0] ? "bg-fg text-white" : "border border-line bg-surface text-muted hover:text-fg"}`}
+                      >
+                        {g}
+                      </button>
+                    ))}
                   </div>
-                  {p.memberPrice != null && (
-                    <div className="mt-1 text-[11px] font-semibold text-accent-2">Member {rupiah(p.memberPrice)}</div>
-                  )}
-                  {!p.available && <div className="mt-1 text-[11px] font-semibold text-danger">Gangguan</div>}
-                </button>
-              ))}
+                )}
+                <ProductGroup
+                  key={activeGroup[0]}
+                  title={productGroups.length === 1 && featured.length > 0 ? "Semua nominal" : null}
+                  products={activeGroup[1]}
+                  selectedId={productId}
+                  isMember={props.isMember}
+                  onSelect={setProductId}
+                />
+              </div>
             </div>
           )}
           {!props.isMember && props.products.some((p) => p.memberPrice != null) && (
@@ -326,14 +384,16 @@ export function OrderForm(props: {
 
       <aside className="space-y-3 lg:sticky lg:top-32 lg:self-start">
         <div className="card p-4">
-          <div className="grid grid-cols-2 divide-x divide-line text-center">
-            <div className="px-2">
-              <div className="flex items-center justify-center gap-1 text-2xl font-black">
-                <TrendingUp className="h-5 w-5 text-accent" />
-                {props.soldCount.toLocaleString("id-ID")}
+          <div className={`grid divide-x divide-line text-center ${props.soldCount >= MIN_SOLD_SHOWN ? "grid-cols-2" : ""}`}>
+            {props.soldCount >= MIN_SOLD_SHOWN && (
+              <div className="px-2">
+                <div className="flex items-center justify-center gap-1 text-2xl font-black">
+                  <TrendingUp className="h-5 w-5 text-accent" />
+                  {props.soldCount.toLocaleString("id-ID")}
+                </div>
+                <div className="text-xs text-muted">transaksi sukses</div>
               </div>
-              <div className="text-xs text-muted">transaksi sukses</div>
-            </div>
+            )}
             <div className="px-2">
               <div className="text-2xl font-black text-accent">{props.lowPrice != null ? rupiah(props.lowPrice) : "-"}</div>
               <div className="text-xs text-muted">harga mulai</div>
@@ -379,11 +439,24 @@ export function OrderForm(props: {
           )}
         </div>
 
-        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p>}
-        <button type="button" className="btn-primary w-full !rounded-xl !py-3.5 text-base" disabled={submitting} onClick={submit}>
-          <ShoppingCart className="h-5 w-5" /> {submitting ? "Memproses…" : "Pesan Sekarang!"}
+        {error && <p role="alert" className="hidden rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-danger lg:block">{error}</p>}
+        <button type="button" className="btn-primary hidden w-full !py-3.5 text-base lg:flex" disabled={submitting} onClick={submit}>
+          <ShoppingCart className="h-5 w-5" /> {submitting ? "Memproses…" : "Pesan sekarang"}
         </button>
       </aside>
+
+      {/* Di HP total & tombol pesan selalu terlihat, tidak perlu gulir ke bawah. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(16,24,40,0.08)] lg:hidden">
+        {error && <p role="alert" className="mb-2 text-sm font-medium text-danger">{error}</p>}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs text-muted">{product ? `${product.name}${method ? ` · ${method.name}` : ""}` : "Pilih nominal dulu"}</div>
+            <div className="text-lg leading-tight font-extrabold tabular-nums">{total != null ? rupiah(total) : product ? rupiah(product.price) : "-"}</div>
+          </div>
+          <button type="button" className="btn-primary shrink-0 !px-6 !py-3" disabled={submitting} onClick={submit}>{submitting ? "Memproses…" : "Pesan"}</button>
+        </div>
+      </div>
+      <div className="h-20 lg:hidden" aria-hidden />
     </div>
   );
 }

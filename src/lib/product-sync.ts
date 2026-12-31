@@ -19,7 +19,7 @@ const g = globalThis as unknown as { productSyncRunning?: Promise<SyncReport> };
 
 export function syncSummary(r: SyncReport): string {
   let msg = `${r.created} baru, ${r.updated} diperbarui, ${r.repriced.length} harga berubah, ${r.unavailable} tidak tersedia`;
-  if (r.unknownBrands.length) msg += `. Brand belum punya game: ${r.unknownBrands.join(", ")}`;
+  if (r.unknownBrands.length) msg += `. ${r.unknownBrands.length} brand belum dipasang`;
   return msg;
 }
 
@@ -30,10 +30,14 @@ export async function getLastSync(): Promise<LastSync | null> {
 
 /**
  * Sync produk dari biller aktif dan catat hasilnya. Satu sync berjalan sekaligus per proses:
- * pemanggil kedua ikut menunggu sync yang sedang jalan.
+ * pemanggil kedua ikut menunggu sync yang sedang jalan. `fresh` (setelah mapping diubah) selalu
+ * menjalankan sync baru, karena sync yang sedang jalan masih memakai mapping lama.
  */
-export async function runProductSync(source: LastSync["source"]): Promise<SyncReport> {
-  if (g.productSyncRunning) return g.productSyncRunning;
+export async function runProductSync(source: LastSync["source"], fresh = false): Promise<SyncReport> {
+  while (g.productSyncRunning) {
+    if (!fresh) return g.productSyncRunning;
+    await g.productSyncRunning.catch(() => null);
+  }
   const run = (async () => {
     try {
       const s = await getSettings();

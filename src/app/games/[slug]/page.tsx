@@ -23,7 +23,8 @@ const getGame = cache((slug: string) =>
     where: { slug },
     include: {
       category: true,
-      products: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { price: "asc" }] },
+      brands: { orderBy: [{ sortOrder: "asc" }, { code: "asc" }] },
+      products: { where: { isActive: true, billerAvailable: true }, orderBy: [{ price: "asc" }] },
     },
   }),
 );
@@ -77,14 +78,19 @@ export default async function GamePage({ params }: Props) {
 
   const isMember = !!session;
   const fields = game.inputFields as InputField[];
-  const products = game.products.map((p) => ({
+  // Kelompok nominal = brand; judulnya hanya dipakai kalau halaman ini berisi lebih dari satu brand yang dijual.
+  const brandLabel = new Map(game.brands.map((b) => [b.code, b.label || b.name]));
+  const order = game.brands.map((b) => b.code);
+  const rank = (code: string | null) => (code && order.includes(code) ? order.indexOf(code) : order.length);
+  const products = [...game.products].sort((a, b) => rank(a.brandCode) - rank(b.brandCode)).map((p) => ({
     id: p.id,
     name: p.name,
+    group: brandLabel.get(p.brandCode ?? "") ?? "Lainnya",
+    featured: p.isFeatured,
     price: unitPrice(p, isMember),
     normalPrice: p.price,
     // Tunjukkan harga member ke tamu sebagai insentif daftar.
     memberPrice: !isMember && p.memberPrice != null && p.memberPrice < p.price ? p.memberPrice : null,
-    available: p.billerAvailable,
   }));
 
   const range = priceRange(game.products);
@@ -157,7 +163,7 @@ export default async function GamePage({ params }: Props) {
         </div>
         <div className="relative mx-auto flex max-w-6xl gap-4 px-4 pb-6 sm:gap-6">
           <GameCover
-            name={`Logo ${game.name}`}
+            name={game.name}
             imageUrl={game.imageUrl}
             className="-mt-16 h-28 w-28 shrink-0 rounded-2xl border-4 border-white shadow-xl sm:-mt-24 sm:h-44 sm:w-44"
           />
