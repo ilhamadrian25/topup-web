@@ -1,4 +1,5 @@
 import { db } from "./db";
+import type { Socials } from "./socials";
 
 export type StoreSettings = {
   storeName: string;
@@ -20,6 +21,8 @@ export type StoreSettings = {
   /** Nama usaha/badan hukum pengelola toko (kosong = pakai storeName). */
   businessName: string;
   businessAddress: string;
+  /** URL akun media sosial; yang kosong tidak ditampilkan. */
+  socials: Socials;
 };
 
 const DEFAULTS: StoreSettings = {
@@ -35,6 +38,7 @@ const DEFAULTS: StoreSettings = {
   contactPhone: "",
   businessName: "",
   businessAddress: "",
+  socials: {},
 };
 
 export async function getSettings(): Promise<StoreSettings> {

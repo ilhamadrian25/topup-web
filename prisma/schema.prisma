@@ -56,6 +56,8 @@ model User {
   email        String   @unique
   phone        String?
   passwordHash String
+  /// Null = daftar sebelum verifikasi email ada, atau saat verifikasi dimatikan.
+  emailVerifiedAt DateTime?
   role         Role     @default(MEMBER)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -89,7 +91,7 @@ model Game {
   bannerUrl       String?
   categoryId      String
   category        Category  @relation(fields: [categoryId], references: [id])
-  /// Kode brand di sisi biller (Payterra), dipakai untuk sync produk.
+  /// Brand utama (cadangan untuk cek akun). Mapping produk memakai BillerBrand; nilai ini diisi otomatis.
   billerBrandCode String    @unique
   /// [{ key: "userId", label: "User ID", placeholder?: string }]
   inputFields     Json
@@ -105,7 +107,27 @@ model Game {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   products        Product[]
+  brands          BillerBrand[]
   orders          Order[]
+}
+
+/// Brand dari katalog biller dan halaman tempat produknya dijual. Satu halaman boleh berisi banyak brand.
+model BillerBrand {
+  code           String    @id
+  name           String
+  gameId         String?
+  game           Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  /// Judul kelompok nominal di halaman (kosong = nama brand).
+  label          String?
+  sortOrder      Int       @default(0)
+  /// Sengaja tidak dijual; tidak ditagih lagi sebagai "belum dipasang".
+  isIgnored      Boolean   @default(false)
+  /// Jumlah produk di katalog biller pada sync terakhir.
+  productCount   Int       @default(0)
+  availableCount Int       @default(0)
+  lastSeenAt     DateTime?
+
+  @@index([gameId])
 }
 
 model Product {
@@ -114,6 +136,8 @@ model Product {
   game              Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
   name              String
   billerProductCode String   @unique
+  /// Brand biller asal produk (BillerBrand.code), dipakai untuk mengelompokkan nominal.
+  brandCode         String?
   /// Harga modal dari biller (diperbarui saat sync).
   basePrice         Int
   /// Harga jual publik.
@@ -123,6 +147,8 @@ model Product {
   /// Status ketersediaan dari biller.
   billerAvailable   Boolean  @default(true)
   isActive          Boolean  @default(true)
+  /// Ditampilkan di bagian "Pilihan" paling atas halaman produk.
+  isFeatured        Boolean  @default(false)
   sortOrder         Int      @default(0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -264,6 +290,24 @@ model OrderEvent {
   createdAt DateTime @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// Pendaftaran yang menunggu kode dari email; User baru dibuat setelah kode benar (lib/registration.ts).
+model PendingRegistration {
+  id           String   @id
+  name         String
+  email        String
+  phone        String?
+  passwordHash String
+  next         String?
+  codeHash     String
+  attempts     Int      @default(0)
+  sendCount    Int      @default(1)
+  lastSentAt   DateTime @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// Key-value pengaturan toko (nama toko, margin default, dsb).

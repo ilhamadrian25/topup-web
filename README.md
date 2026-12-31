@@ -67,6 +67,12 @@ selalu dicek ulang ke `POST /api/v2/transaction` dan `ReferenceId` harus sama de
 Menambah provider baru: tambah nilai enum `GatewayProvider`, adapter di `src/lib/payment/`, dan entri di
 `PROVIDERS` + `gatewayAdapter()` (`src/lib/payment/index.ts`).
 
+## Email (Brevo)
+
+Admin → Email: isi email pengirim dan API key Brevo, kirim email tes, lalu aktifkan verifikasi. API key disimpan
+terenkripsi di DB, jangan pernah ditaruh di repo. Domain pengirim harus diautentikasi di Brevo (record DKIM di DNS).
+Selama aktif, akun member baru dibuat setelah pendaftar memasukkan kode dari email. Template: `src/lib/mail/template.ts`.
+
 ## Ganti ke Payterra
 Setelah API merchant tersedia: `BILLER_PROVIDER=payterra` + `PAYTERRA_*` di `.env`,
 sesuaikan `src/lib/biller/payterra.ts` dengan kontrak final, lalu Sync Produk di admin.

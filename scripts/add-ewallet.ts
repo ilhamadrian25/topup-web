@@ -50,6 +50,7 @@ async function main() {
         inputFields: [{ key: "phone", label: `Nomor HP ${name}`, placeholder: "Contoh: 081234567890" }],
         inputHint: `Masukkan nomor HP yang terdaftar di ${name}. Pastikan nama pemilik akun sesuai sebelum membayar — saldo yang sudah masuk tidak bisa ditarik kembali.`,
         nicknameCheck: true, isPopular: popular, sortOrder: order++, imageUrl,
+        brands: { connectOrCreate: { where: { code: brand }, create: { code: brand, name: `Saldo ${name}` } } },
       },
     });
   }

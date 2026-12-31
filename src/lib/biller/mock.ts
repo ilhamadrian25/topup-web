@@ -20,6 +20,10 @@ const BRANDS: Brand[] = [
   { code: "VALO", name: "Valorant", items: [["475 VP", 52_000], ["1000 VP", 104_000], ["2050 VP", 208_000], ["3650 VP", 362_000]] },
   { code: "STEAM", name: "Steam Wallet (IDR)", items: [["Steam Wallet IDR 12.000", 12_500], ["Steam Wallet IDR 45.000", 46_000], ["Steam Wallet IDR 60.000", 61_000], ["Steam Wallet IDR 120.000", 121_500], ["Steam Wallet IDR 250.000", 252_000]] },
   { code: "GPLAY", name: "Google Play Voucher", items: [["Google Play Rp 20.000", 20_800], ["Google Play Rp 50.000", 51_000], ["Google Play Rp 100.000", 101_500]] },
+  // Sengaja tidak punya halaman di seed, untuk mencoba mapping brand di admin.
+  { code: "TSR", name: "Telkomsel Reguler", items: [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].map((n): [string, number] => [`Telkomsel ${n.toLocaleString("id-ID")}`, n + 250]) },
+  { code: "TSR_PROMO", name: "Telkomsel Promo", items: [5_000, 10_000, 20_000].map((n): [string, number] => [`Telkomsel Promo ${n.toLocaleString("id-ID")}`, n + 50]) },
+  { code: "PLT", name: "PLN Token", items: [20_000, 50_000, 100_000].map((n): [string, number] => [`Token PLN ${n.toLocaleString("id-ID")}`, n + 1_640]) },
   ...([
     ["DANA", "Saldo DANA", 1_000],
     ["OVO", "Saldo OVO", 1_500],

@@ -12,14 +12,14 @@ export const dynamic = "force-dynamic";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const [settings, banners, categories, games, promos] = await Promise.all([
+  const [settings, banners, categories, gameRows, promos, live] = await Promise.all([
     getSettings(),
     db.banner.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
     db.category.findMany({ orderBy: { sortOrder: "asc" } }),
     db.game.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { slug: true, name: true, publisher: true, imageUrl: true, isPopular: true, categoryId: true },
+      select: { id: true, slug: true, name: true, publisher: true, imageUrl: true, isPopular: true, categoryId: true },
     }),
     // Produk dengan harga member terbesar selisihnya — promo nyata, bukan dummy.
     db.product.findMany({
@@ -28,16 +28,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
       orderBy: { price: "desc" },
       take: 40,
     }),
+    db.product.groupBy({ by: ["gameId"], where: { isActive: true, billerAvailable: true }, _min: { price: true } }),
   ]);
+  // Yang bisa dibeli tampil lebih dulu; yang kosong tetap ada tapi ditandai.
+  const from = new Map(live.map((l) => [l.gameId, l._min.price]));
+  const games = gameRows
+    .map(({ id, ...g }) => ({ ...g, fromPrice: from.get(id) ?? null }))
+    .sort((a, b) => Number(b.fromPrice != null) - Number(a.fromPrice != null));
 
   const promoList = promos
     .map((p) => ({ ...p, save: p.price - (p.memberPrice ?? p.price) }))
-    .filter((p) => p.save > 0)
+    // Selisih di bawah 1% tidak layak disebut promo.
+    .filter((p) => p.save * 100 >= p.price)
     .sort((a, b) => b.save - a.save)
     .filter((p, i, arr) => arr.findIndex((x) => x.gameId === p.gameId) === i || i < 10)
     .slice(0, 10);
 
-  const trending = games.filter((g) => g.isPopular).slice(0, 6);
+  const trending = games.filter((g) => g.isPopular && g.fromPrice != null).slice(0, 6);
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -45,7 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: jsonLd([
-            { "@context": "https://schema.org", "@type": "Organization", name: settings.storeName, url: siteUrl("/"), ...(settings.logoUrl ? { logo: siteUrl(settings.logoUrl) } : {}) },
+            { "@context": "https://schema.org", "@type": "Organization", name: settings.storeName, url: siteUrl("/"), logo: siteUrl(settings.logoUrl || "/logo.png"), sameAs: Object.values(settings.socials) },
             {
               "@context": "https://schema.org",
               "@type": "WebSite",
@@ -103,7 +110,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
                           <div className="text-base font-extrabold text-accent">{rupiah(p.memberPrice!)}</div>
                           <div className="text-xs text-muted line-through">{rupiah(p.price)}</div>
                         </div>
-                        <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-white">-{Math.max(pct, 1)}%</span>
+                        <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-white">-{pct}%</span>
                       </div>
                     </Link>
                   );
@@ -128,7 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
                     <GameCover name={g.name} imageUrl={g.imageUrl} className="h-16 w-16 shrink-0 rounded-xl" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold">{g.name}</div>
-                      <div className="truncate text-xs text-muted">{g.publisher}</div>
+                      <div className="truncate text-xs text-muted">Mulai {rupiah(g.fromPrice!)}</div>
                     </div>
                     <ChevronRight className="mr-1 h-5 w-5 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" />
                   </Link>

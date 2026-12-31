@@ -1,18 +1,19 @@
 "use client";
 
-import { CreditCard, Gamepad2, Image as ImageIcon, LayoutDashboard, PlugZap, ReceiptText, Settings, Users, Wallet } from "lucide-react";
+import { CreditCard, Gamepad2, Image as ImageIcon, LayoutDashboard, Mail, PlugZap, ReceiptText, Settings, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Transaksi", icon: ReceiptText },
-  { href: "/admin/games", label: "Game & Produk", icon: Gamepad2 },
+  { href: "/admin/games", label: "Halaman & Produk", icon: Gamepad2 },
   { href: "/admin/payment-methods", label: "Metode Bayar", icon: Wallet },
   { href: "/admin/payment-gateways", label: "Payment Gateway", icon: CreditCard },
   { href: "/admin/billers", label: "Biller", icon: PlugZap },
   { href: "/admin/banners", label: "Banner", icon: ImageIcon },
   { href: "/admin/users", label: "User", icon: Users },
+  { href: "/admin/email", label: "Email", icon: Mail },
   { href: "/admin/settings", label: "Pengaturan & Sync", icon: Settings },
 ];
 

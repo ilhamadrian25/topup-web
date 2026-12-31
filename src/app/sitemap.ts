@@ -5,7 +5,8 @@ import { siteUrl } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const games = await db.game.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true, isPopular: true } });
+  // Halaman yang tidak menjual apa pun tidak disodorkan ke Google.
+  const games = await db.game.findMany({ where: { isActive: true, products: { some: { isActive: true, billerAvailable: true } } }, select: { slug: true, updatedAt: true, isPopular: true } });
   return [
     { url: siteUrl("/"), changeFrequency: "daily", priority: 1 },
     { url: siteUrl("/cek-transaksi"), changeFrequency: "monthly", priority: 0.3 },

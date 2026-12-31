@@ -1,4 +1,5 @@
 import { InfoPage } from "@/components/InfoPage";
+import { SocialLinks } from "@/components/SocialLinks";
 import { getSettings } from "@/lib/settings";
 
 export const metadata = {
@@ -16,6 +17,8 @@ export default async function ContactPage() {
     rows.push({ label: "Telepon", value: <a href={`tel:${s.contactPhone.replace(/[^\d+]/g, "")}`}>{s.contactPhone}</a> });
   if (s.whatsappCs) rows.push({ label: "WhatsApp", value: <a href={`https://wa.me/${s.whatsappCs}`}>+{s.whatsappCs}</a> });
   if (s.businessAddress) rows.push({ label: "Alamat usaha", value: <span className="whitespace-pre-line">{s.businessAddress}</span> });
+
+  if (Object.keys(s.socials).length) rows.push({ label: "Media sosial", value: <SocialLinks socials={s.socials} /> });
 
   return (
     <InfoPage title="Hubungi Kami" intro="Ada kendala pesanan atau pertanyaan? Tim kami siap membantu." current="/contact">

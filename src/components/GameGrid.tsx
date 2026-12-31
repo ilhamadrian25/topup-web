@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { rupiah } from "@/lib/format";
 import { GameCover } from "./GameCover";
 
-type G = { slug: string; name: string; publisher: string | null; imageUrl: string | null; isPopular: boolean; categoryId: string };
+type G = { slug: string; name: string; publisher: string | null; imageUrl: string | null; isPopular: boolean; categoryId: string; fromPrice: number | null };
 
 export function GameGrid({
   games,
@@ -67,14 +68,14 @@ export function GameGrid({
               className="group overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-1 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
             >
               <div className="relative overflow-hidden">
-                <GameCover name={g.name} imageUrl={g.imageUrl} className="aspect-square w-full transition duration-300 group-hover:scale-105" />
-                {g.isPopular && (
+                <GameCover name={g.name} imageUrl={g.imageUrl} className={`aspect-square w-full transition duration-300 group-hover:scale-105 ${g.fromPrice == null ? "opacity-50 grayscale" : ""}`} />
+                {g.isPopular && g.fromPrice != null && (
                   <span className="absolute top-2 right-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-accent">HOT</span>
                 )}
               </div>
               <div className="p-2.5 sm:p-3">
                 <div className="truncate text-xs font-bold sm:text-sm">{g.name}</div>
-                <div className="truncate text-[11px] text-muted sm:text-xs">{g.publisher}</div>
+                <div className="truncate text-[11px] text-muted sm:text-xs">{g.fromPrice != null ? `Mulai ${rupiah(g.fromPrice)}` : "Belum tersedia"}</div>
               </div>
             </Link>
           ))}

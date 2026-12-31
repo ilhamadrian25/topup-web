@@ -11,6 +11,7 @@ import { PayLogo } from "@/components/PayLogo";
 import { SiteHeader } from "@/components/SiteHeader";
 import { OpenOrderBanner } from "@/components/RecentOrders";
 import { siteUrl } from "@/lib/seo";
+import { SocialLinks } from "@/components/SocialLinks";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="sm:col-span-2 lg:col-span-1">
               <Logo name={settings.storeName} logoUrl={settings.logoUrl} className="[&>span:last-child]:inline" />
               <p className="mt-3 text-muted">{settings.tagline}</p>
+              <SocialLinks socials={settings.socials} className="mt-4" />
             </div>
             <div>
               <h4 className="font-bold">Peta Situs</h4>

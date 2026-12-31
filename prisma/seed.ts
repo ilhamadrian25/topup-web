@@ -104,7 +104,8 @@ async function main() {
       inputFields: g.fields, inputHint: g.hint, nicknameCheck: g.nick, isPopular: g.popular, sortOrder: i,
       imageUrl: imageFor(g.slug),
     };
-    await db.game.upsert({ where: { slug: g.slug }, update: data, create: { slug: g.slug, ...data } });
+    const game = await db.game.upsert({ where: { slug: g.slug }, update: data, create: { slug: g.slug, ...data } });
+    await db.billerBrand.upsert({ where: { code: g.brand }, update: {}, create: { code: g.brand, name: g.name, gameId: game.id } });
   }
 
   // Gateway: mock aktif untuk development; iPaymu sandbox disiapkan nonaktif (isi VA + API key di admin).
